@@ -1,0 +1,1342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Environment &amp; Climate Change — Interactive Unit</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    /* Base typography & smooth transitions */
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: linear-gradient(135deg, #f0f9ff 0%, #f5f3ff 100%);
+      min-height: 100vh;
+    }
+
+    .tab-panel {
+      display: none;
+      animation: fadeSlideIn 0.28s ease-out;
+    }
+    .tab-panel.active {
+      display: block;
+    }
+
+    @keyframes fadeSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Custom underline styling matching academic textbook */
+    .target-word {
+      text-decoration: underline;
+      text-decoration-color: #0284c7;
+      text-decoration-thickness: 2px;
+      text-underline-offset: 3px;
+      font-weight: 600;
+      color: #0f4c81;
+      background-color: #e0f2fe;
+      padding: 0 4px;
+      border-radius: 4px;
+    }
+
+    /* Feedback states for inputs and selects */
+    .input-correct {
+      border-color: #10b981 !important;
+      background-color: #ecfdf5 !important;
+      color: #065f46 !important;
+    }
+    .input-incorrect {
+      border-color: #ef4444 !important;
+      background-color: #fef2f2 !important;
+      color: #991b1b !important;
+    }
+
+    /* Collocation matching buttons */
+    .match-chip {
+      transition: all 0.18s ease;
+    }
+    .match-chip.selected {
+      background-color: #7c3aed !important;
+      color: #ffffff !important;
+      border-color: #6d28d9 !important;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 10px rgba(124, 58, 237, 0.25);
+    }
+    .match-chip.matched {
+      background-color: #ecfdf5 !important;
+      color: #047857 !important;
+      border-color: #10b981 !important;
+      opacity: 0.85;
+      cursor: default;
+    }
+
+    /* Circular Diagram Responsiveness */
+    .cycle-wrapper {
+      position: relative;
+      width: 100%;
+      max-width: 540px;
+      height: 460px;
+      margin: 0 auto;
+    }
+    @media (max-width: 640px) {
+      .cycle-wrapper {
+        height: 420px;
+      }
+      .cycle-node {
+        width: 132px !important;
+        font-size: 0.72rem !important;
+        padding: 6px !important;
+      }
+    }
+    .cycle-node {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      width: 168px;
+      z-index: 10;
+    }
+    .cycle-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Toast notification */
+    #toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 50;
+      transform: translateY(100px);
+      opacity: 0;
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    #toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased pb-16">
+
+  <!-- Sticky Top Header & Global Progress Bar -->
+  <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200 shadow-sm">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-4">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-600 to-sky-700 text-white flex items-center justify-center font-extrabold text-lg shadow-sm">
+            🌍
+          </div>
+          <div>
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900 leading-tight">
+              Environment &amp; Climate Change
+            </h1>
+            <p class="text-xs sm:text-sm text-slate-500 font-medium">
+              Interactive Academic English Unit
+            </p>
+          </div>
+        </div>
+
+        <!-- Global Score Pill -->
+        <div class="flex items-center gap-3 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 self-start sm:self-auto">
+          <div class="text-right">
+            <div class="text-[11px] uppercase tracking-wider font-semibold text-slate-400">Overall Score</div>
+            <div class="text-sm font-bold text-slate-800">
+              <span id="global-score" class="text-teal-700">0</span> / <span id="global-total">33</span>
+              <span id="global-percent" class="ml-1 text-xs font-semibold text-purple-600">(0%)</span>
+            </div>
+          </div>
+          <div class="w-24 sm:w-32 h-2.5 bg-slate-200 rounded-full overflow-hidden">
+            <div id="global-progress-bar" class="h-full bg-gradient-to-r from-teal-500 via-sky-500 to-purple-600 rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab Navigation -->
+      <nav class="mt-4 flex gap-1.5 overflow-x-auto pb-1 -mx-1 px-1" aria-label="Unit sections">
+        <button data-tab="tab-vocab" class="tab-btn active-tab shrink-0 px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-teal-700 text-white shadow-sm">
+          1. Vocabulary
+        </button>
+        <button data-tab="tab-collocations" class="tab-btn shrink-0 px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-slate-100 text-slate-600 hover:bg-slate-200">
+          2. Collocations
+        </button>
+        <button data-tab="tab-critical" class="tab-btn shrink-0 px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-slate-100 text-slate-600 hover:bg-slate-200">
+          3. Critical Thinking
+        </button>
+        <button data-tab="tab-grammar" class="tab-btn shrink-0 px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-slate-100 text-slate-600 hover:bg-slate-200">
+          4. Grammar for Writing
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="max-w-5xl mx-auto px-4 sm:px-6 mt-6 space-y-6">
+
+    <!-- ========================================================= -->
+    <!-- TAB 1: VOCABULARY (LANGUAGE DEVELOPMENT)                  -->
+    <!-- ========================================================= -->
+    <section id="tab-vocab" class="tab-panel active space-y-6">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-7">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-4 mb-5">
+          <div>
+            <span class="inline-block text-xs font-bold uppercase tracking-wider text-teal-700 bg-teal-50 px-2.5 py-1 rounded-full mb-1.5">
+              Language Development
+            </span>
+            <h2 class="text-xl font-bold text-slate-900">Exercise 1: Academic Vocabulary</h2>
+            <p class="text-sm text-slate-600 mt-1">
+              Replace the <span class="target-word">underlined words</span> in the sentences with the academic words in the box.
+            </p>
+          </div>
+          <div class="text-sm font-semibold bg-sky-50 text-sky-800 px-3 py-1.5 rounded-lg border border-sky-200 self-start">
+            Score: <span id="score-ex1">0</span> / 8
+          </div>
+        </div>
+
+        <!-- Word Bank Chips -->
+        <div class="bg-sky-50/80 border border-sky-200 rounded-xl p-4 mb-6">
+          <p class="text-xs font-bold uppercase tracking-wider text-sky-800 mb-2.5">Word Bank</p>
+          <div class="flex flex-wrap gap-2" id="vocab-word-bank">
+            <span class="px-3 py-1.5 bg-white border border-sky-200 rounded-lg text-sm font-medium text-sky-900 shadow-sm">annual (adj)</span>
+            <span class="px-3 py-1.5 bg-white border border-sky-200 rounded-lg text-sm font-medium text-sky-900 shadow-sm">challenge (n)</span>
+            <span class="px-3 py-1.5 bg-white border border-sky-200 rounded-lg text-sm font-medium text-sky-900 shadow-sm">consequences (n)</span>
+            <span class="px-3 py-1.5 bg-white border border-sky-200 rounded-lg text-sm font-medium text-sky-900 shadow-sm">constant (adj)</span>
+            <span class="px-3 py-1.5 bg-white border border-sky-200 rounded-lg text-sm font-medium text-sky-900 shadow-sm">contributes to (phr v)</span>
+            <span class="px-3 py-1.5 bg-white border border-sky-200 rounded-lg text-sm font-medium text-sky-900 shadow-sm">issue (n)</span>
+            <span class="px-3 py-1.5 bg-white border border-sky-200 rounded-lg text-sm font-medium text-sky-900 shadow-sm">predict (v)</span>
+            <span class="px-3 py-1.5 bg-white border border-sky-200 rounded-lg text-sm font-medium text-sky-900 shadow-sm">trend (n)</span>
+          </div>
+        </div>
+
+        <!-- Exercise 1 Sentences Container -->
+        <div id="ex1-container" class="space-y-4"></div>
+
+        <!-- Exercise 1 Actions -->
+        <div class="mt-6 pt-5 border-t border-slate-100 flex flex-wrap gap-3">
+          <button onclick="checkEx1()" class="px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-semibold text-sm shadow-sm transition-colors">
+            Check Answers
+          </button>
+          <button onclick="showEx1()" class="px-5 py-2.5 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 font-semibold text-sm transition-colors">
+            Show Answers
+          </button>
+          <button onclick="resetEx1()" class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition-colors">
+            Reset
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 2: COLLOCATIONS                                       -->
+    <!-- ========================================================= -->
+    <section id="tab-collocations" class="tab-panel space-y-6">
+      <!-- Exercise 2: Matching -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-7">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-4 mb-5">
+          <div>
+            <span class="inline-block text-xs font-bold uppercase tracking-wider text-sky-700 bg-sky-50 px-2.5 py-1 rounded-full mb-1.5">
+              Environment Collocations
+            </span>
+            <h2 class="text-xl font-bold text-slate-900">Exercise 2: Match the Words</h2>
+            <p class="text-sm text-slate-600 mt-1">
+              Click one word from <strong>Box A</strong> and one word from <strong>Box B</strong> to make an environment collocation.
+            </p>
+          </div>
+          <div class="text-sm font-semibold bg-sky-50 text-sky-800 px-3 py-1.5 rounded-lg border border-sky-200 self-start">
+            Found: <span id="score-ex2">0</span> / 7
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <!-- Box A -->
+          <div class="bg-sky-50/70 border border-sky-200 rounded-xl p-4">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-sky-800 mb-3">Box A (First Word)</h3>
+            <div id="box-a" class="flex flex-wrap gap-2"></div>
+          </div>
+
+          <!-- Box B -->
+          <div class="bg-purple-50/70 border border-purple-200 rounded-xl p-4">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-purple-800 mb-3">Box B (Second Word)</h3>
+            <div id="box-b" class="flex flex-wrap gap-2"></div>
+          </div>
+        </div>
+
+        <!-- Feedback Message -->
+        <div id="ex2-feedback" class="mt-4 min-h-[24px] text-sm font-medium"></div>
+
+        <!-- Found Pairs List -->
+        <div class="mt-4 bg-slate-50 border border-slate-200 rounded-xl p-4">
+          <p class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Matched Collocations</p>
+          <div id="ex2-found-list" class="flex flex-wrap gap-2 text-sm text-slate-500 italic">
+            No collocations matched yet. Select a pair above!
+          </div>
+        </div>
+
+        <!-- Exercise 2 Actions -->
+        <div class="mt-5 flex flex-wrap gap-3">
+          <button onclick="showEx2()" class="px-5 py-2.5 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 font-semibold text-sm transition-colors">
+            Show Answers
+          </button>
+          <button onclick="resetEx2()" class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition-colors">
+            Reset
+          </button>
+        </div>
+      </div>
+
+      <!-- Exercise 3: Fill in the Blanks -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-7">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-4 mb-5">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900">Exercise 3: Complete the Sentences</h2>
+            <p class="text-sm text-slate-600 mt-1">
+              Complete the sentences with the correct form of the collocations from Exercise 2.
+            </p>
+          </div>
+          <div class="text-sm font-semibold bg-sky-50 text-sky-800 px-3 py-1.5 rounded-lg border border-sky-200 self-start">
+            Score: <span id="score-ex3">0</span> / 7
+          </div>
+        </div>
+
+        <div id="ex3-container" class="space-y-4"></div>
+
+        <div class="mt-6 pt-5 border-t border-slate-100 flex flex-wrap gap-3">
+          <button onclick="checkEx3()" class="px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-semibold text-sm shadow-sm transition-colors">
+            Check Answers
+          </button>
+          <button onclick="showEx3()" class="px-5 py-2.5 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 font-semibold text-sm transition-colors">
+            Show Answers
+          </button>
+          <button onclick="resetEx3()" class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition-colors">
+            Reset
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 3: CRITICAL THINKING (CAUSE & EFFECT)                 -->
+    <!-- ========================================================= -->
+    <section id="tab-critical" class="tab-panel space-y-6">
+      <!-- Collapsible Skills Box -->
+      <div class="bg-white rounded-2xl shadow-sm border border-sky-200 overflow-hidden">
+        <button onclick="toggleSkillsBox()" class="w-full px-5 py-4 bg-gradient-to-r from-sky-50 to-purple-50 flex items-center justify-between text-left">
+          <div class="flex items-center gap-2.5">
+            <span class="px-2 py-0.5 text-xs font-extrabold uppercase bg-sky-700 text-white rounded">Skills</span>
+            <span class="font-bold text-slate-900">Analyzing cause and effect</span>
+          </div>
+          <span id="skills-chevron" class="text-slate-500 font-bold text-sm transition-transform">▼</span>
+        </button>
+        <div id="skills-content" class="px-5 py-4 border-t border-sky-100 text-sm text-slate-700 space-y-2.5">
+          <p>
+            <strong>Cause and effect</strong> is a very common type of academic writing. Sometimes causes and effects are discussed separately when there is one cause with several effects, or one effect with several causes.
+          </p>
+          <div class="bg-slate-50 rounded-lg p-3 border border-slate-200">
+            <p class="font-semibold text-slate-800">Example (Cause-and-Effect Chain):</p>
+            <p class="text-slate-600 mt-1">
+              <strong>Cause 1:</strong> a shortage of housing <span class="text-purple-700 font-bold">→</span>
+              <strong>Effect 1:</strong> people live in the suburbs <span class="text-purple-700 font-bold">→</span>
+              <strong>Effect 2:</strong> they must drive to get to work.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- CT Exercise 1: Deforestation Causes & Effects -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-7">
+        <div class="border-b border-slate-100 pb-4 mb-5">
+          <span class="inline-block text-xs font-bold uppercase tracking-wider text-purple-700 bg-purple-50 px-2.5 py-1 rounded-full mb-1.5">
+            Critical Thinking
+          </span>
+          <h2 class="text-xl font-bold text-slate-900">Exercise 1: Deforestation (Causes &amp; Effects)</h2>
+          <p class="text-sm text-slate-600 mt-1">
+            Complete the table of causes and effects of deforestation with your own ideas.
+          </p>
+        </div>
+
+        <div class="text-center font-extrabold tracking-widest text-slate-800 text-lg mb-4">DEFORESTATION</div>
+
+        <div class="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] gap-4 items-center">
+          <!-- Causes Column -->
+          <div class="space-y-3">
+            <div class="bg-purple-700 text-white text-center font-bold py-2 rounded-lg text-sm tracking-wide">
+              CAUSES
+            </div>
+            <div class="border-2 border-purple-200 bg-purple-50/40 rounded-xl p-3 text-center italic text-sky-900 font-medium text-sm">
+              commercial farming by big business
+            </div>
+            <input id="ct1-c2" type="text" placeholder="Type another cause..." class="w-full border border-slate-300 rounded-xl px-3.5 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500">
+            <input id="ct1-c3" type="text" placeholder="Type another cause..." class="w-full border border-slate-300 rounded-xl px-3.5 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500">
+          </div>
+
+          <!-- Big Purple Arrow -->
+          <div class="flex justify-center py-2">
+            <svg class="w-16 h-16 md:w-20 md:h-20 text-purple-700 rotate-90 md:rotate-0" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z"/>
+            </svg>
+          </div>
+
+          <!-- Effects Column -->
+          <div class="space-y-3">
+            <div class="bg-purple-700 text-white text-center font-bold py-2 rounded-lg text-sm tracking-wide">
+              EFFECTS
+            </div>
+            <input id="ct1-e1" type="text" placeholder="Type an effect..." class="w-full border border-slate-300 rounded-xl px-3.5 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500">
+            <input id="ct1-e2" type="text" placeholder="Type another effect..." class="w-full border border-slate-300 rounded-xl px-3.5 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500">
+            <input id="ct1-e3" type="text" placeholder="Type another effect..." class="w-full border border-slate-300 rounded-xl px-3.5 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500">
+          </div>
+        </div>
+
+        <div id="ct1-sample" class="hidden mt-5 bg-purple-50 border border-purple-200 rounded-xl p-4 text-sm text-purple-900">
+          <p class="font-bold mb-1">Sample Answers:</p>
+          <ul class="list-disc pl-5 space-y-1">
+            <li><strong>Causes:</strong> logging for wood and paper; building roads and urbanization.</li>
+            <li><strong>Effects:</strong> loss of animal habitats; soil erosion; more CO₂ in the atmosphere.</li>
+          </ul>
+        </div>
+
+        <div class="mt-5 flex flex-wrap gap-3">
+          <button onclick="toggleElement('ct1-sample')" class="px-5 py-2.5 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 font-semibold text-sm transition-colors">
+            Show Sample Answers
+          </button>
+          <button onclick="resetCT1()" class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition-colors">
+            Reset
+          </button>
+        </div>
+      </div>
+
+      <!-- CT Exercise 2: Circular Cause-and-Effect Chain -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-7">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-4 mb-5">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900">Exercise 2: Cause-and-Effect Chain</h2>
+            <p class="text-sm text-slate-600 mt-1">
+              Complete the circular chain clockwise with the numbers (1–5) from the box. Item <strong>6</strong> is already placed.
+            </p>
+          </div>
+          <div class="text-sm font-semibold bg-purple-50 text-purple-800 px-3 py-1.5 rounded-lg border border-purple-200 self-start">
+            Score: <span id="score-ct2">0</span> / 5
+          </div>
+        </div>
+
+        <!-- Reference Items Box -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 bg-purple-50/60 border border-purple-200 rounded-xl p-4 mb-6 text-sm">
+          <div><span class="font-bold text-purple-800">1</span> less rain</div>
+          <div><span class="font-bold text-purple-800">2</span> more CO₂ emissions</div>
+          <div><span class="font-bold text-purple-800">3</span> fires</div>
+          <div><span class="font-bold text-purple-800">4</span> global warming</div>
+          <div><span class="font-bold text-purple-800">5</span> forests dry out</div>
+          <div><span class="font-bold text-purple-800">6</span> CO₂ enters atmosphere &amp; traps heat</div>
+        </div>
+
+        <!-- 6-Node Circular SVG/CSS Diagram -->
+        <div class="cycle-wrapper">
+          <svg class="cycle-svg" viewBox="0 0 540 460" preserveAspectRatio="xMidYMid meet">
+            <defs>
+              <marker id="arrowhead-purple" markerWidth="10" markerHeight="7" refX="8" refY="3.5" orient="auto">
+                <polygon points="0 0, 10 3.5, 0 7" fill="#7c3aed" />
+              </marker>
+            </defs>
+            <!-- Clockwise cycle arcs -->
+            <path d="M 300 68 Q 370 72 412 125" fill="none" stroke="#7c3aed" stroke-width="3.5" marker-end="url(#arrowhead-purple)" />
+            <path d="M 442 205 Q 445 280 398 335" fill="none" stroke="#7c3aed" stroke-width="3.5" marker-end="url(#arrowhead-purple)" />
+            <path d="M 325 390 Q 270 408 215 390" fill="none" stroke="#7c3aed" stroke-width="3.5" marker-end="url(#arrowhead-purple)" />
+            <path d="M 142 335 Q 95 280 98 205" fill="none" stroke="#7c3aed" stroke-width="3.5" marker-end="url(#arrowhead-purple)" />
+            <path d="M 128 125 Q 170 72 240 68" fill="none" stroke="#7c3aed" stroke-width="3.5" marker-end="url(#arrowhead-purple)" />
+          </svg>
+
+          <!-- Top-Right (Pre-filled 6) -->
+          <div class="cycle-node" style="top: 14%; left: 72%;">
+            <div class="bg-purple-700 text-white rounded-xl p-3 text-center shadow-md text-xs sm:text-sm font-semibold">
+              <div class="text-purple-200 text-[10px] uppercase tracking-wider">Start (Fixed)</div>
+              <div>6. CO₂ traps heat</div>
+            </div>
+          </div>
+
+          <!-- Right-Bottom (4) -->
+          <div class="cycle-node" style="top: 46%; left: 82%;">
+            <div class="bg-white border-2 border-purple-300 rounded-xl p-2.5 text-center shadow-sm">
+              <select id="ct2-n1" class="w-full text-xs sm:text-sm font-semibold text-slate-800 border border-slate-200 rounded-lg p-1.5 focus:outline-none focus:ring-2 focus:ring-purple-500">
+                <option value="">Select #</option>
+                <option value="1">1. less rain</option>
+                <option value="2">2. more CO₂</option>
+                <option value="3">3. fires</option>
+                <option value="4">4. global warming</option>
+                <option value="5">5. forests dry out</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Bottom-Right (1) -->
+          <div class="cycle-node" style="top: 82%; left: 70%;">
+            <div class="bg-white border-2 border-purple-300 rounded-xl p-2.5 text-center shadow-sm">
+              <select id="ct2-n2" class="w-full text-xs sm:text-sm font-semibold text-slate-800 border border-slate-200 rounded-lg p-1.5 focus:outline-none focus:ring-2 focus:ring-purple-500">
+                <option value="">Select #</option>
+                <option value="1">1. less rain</option>
+                <option value="2">2. more CO₂</option>
+                <option value="3">3. fires</option>
+                <option value="4">4. global warming</option>
+                <option value="5">5. forests dry out</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Bottom-Left (5) -->
+          <div class="cycle-node" style="top: 82%; left: 30%;">
+            <div class="bg-white border-2 border-purple-300 rounded-xl p-2.5 text-center shadow-sm">
+              <select id="ct2-n3" class="w-full text-xs sm:text-sm font-semibold text-slate-800 border border-slate-200 rounded-lg p-1.5 focus:outline-none focus:ring-2 focus:ring-purple-500">
+                <option value="">Select #</option>
+                <option value="1">1. less rain</option>
+                <option value="2">2. more CO₂</option>
+                <option value="3">3. fires</option>
+                <option value="4">4. global warming</option>
+                <option value="5">5. forests dry out</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Left (3) -->
+          <div class="cycle-node" style="top: 46%; left: 18%;">
+            <div class="bg-white border-2 border-purple-300 rounded-xl p-2.5 text-center shadow-sm">
+              <select id="ct2-n4" class="w-full text-xs sm:text-sm font-semibold text-slate-800 border border-slate-200 rounded-lg p-1.5 focus:outline-none focus:ring-2 focus:ring-purple-500">
+                <option value="">Select #</option>
+                <option value="1">1. less rain</option>
+                <option value="2">2. more CO₂</option>
+                <option value="3">3. fires</option>
+                <option value="4">4. global warming</option>
+                <option value="5">5. forests dry out</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Top-Left (2) -->
+          <div class="cycle-node" style="top: 14%; left: 28%;">
+            <div class="bg-white border-2 border-purple-300 rounded-xl p-2.5 text-center shadow-sm">
+              <select id="ct2-n5" class="w-full text-xs sm:text-sm font-semibold text-slate-800 border border-slate-200 rounded-lg p-1.5 focus:outline-none focus:ring-2 focus:ring-purple-500">
+                <option value="">Select #</option>
+                <option value="1">1. less rain</option>
+                <option value="2">2. more CO₂</option>
+                <option value="3">3. fires</option>
+                <option value="4">4. global warming</option>
+                <option value="5">5. forests dry out</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-6 pt-5 border-t border-slate-100 flex flex-wrap gap-3">
+          <button onclick="checkCT2()" class="px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-semibold text-sm shadow-sm transition-colors">
+            Check Answers
+          </button>
+          <button onclick="showCT2()" class="px-5 py-2.5 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 font-semibold text-sm transition-colors">
+            Show Answers
+          </button>
+          <button onclick="resetCT2()" class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition-colors">
+            Reset
+          </button>
+        </div>
+      </div>
+
+      <!-- CT Exercise 3 & 4: Climate Change Chain Diagram -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-7">
+        <div class="border-b border-slate-100 pb-4 mb-5">
+          <h2 class="text-xl font-bold text-slate-900">Exercise 3 &amp; 4: Climate Change Chain Diagram</h2>
+          <p class="text-sm text-slate-600 mt-1">
+            Brainstorm the human causes and effects of climate change, and complete the remaining three nodes of the cycle.
+          </p>
+        </div>
+
+        <div class="cycle-wrapper">
+          <svg class="cycle-svg" viewBox="0 0 540 460" preserveAspectRatio="xMidYMid meet">
+            <path d="M 335 90 Q 415 110 435 170" fill="none" stroke="#0d9488" stroke-width="3.5" marker-end="url(#arrowhead-teal)" />
+            <path d="M 435 265 Q 415 335 350 368" fill="none" stroke="#0d9488" stroke-width="3.5" marker-end="url(#arrowhead-teal)" />
+            <path d="M 240 390 Q 175 375 130 320" fill="none" stroke="#0d9488" stroke-width="3.5" marker-end="url(#arrowhead-teal)" />
+            <path d="M 105 220 Q 125 140 195 100" fill="none" stroke="#0d9488" stroke-width="3.5" marker-end="url(#arrowhead-teal)" />
+            <defs>
+              <marker id="arrowhead-teal" markerWidth="10" markerHeight="7" refX="8" refY="3.5" orient="auto">
+                <polygon points="0 0, 10 3.5, 0 7" fill="#0d9488" />
+              </marker>
+            </defs>
+          </svg>
+
+          <!-- Top-Right (Pre-filled) -->
+          <div class="cycle-node" style="top: 16%; left: 52%;">
+            <div class="bg-teal-700 text-white rounded-xl p-3 text-center shadow-md text-xs sm:text-sm font-semibold">
+              Increase in greenhouse gases
+            </div>
+          </div>
+
+          <!-- Right (Pre-filled) -->
+          <div class="cycle-node" style="top: 47%; left: 82%;">
+            <div class="bg-teal-600 text-white rounded-xl p-3 text-center shadow-md text-xs sm:text-sm font-semibold">
+              increase in global temperature
+            </div>
+          </div>
+
+          <!-- Bottom-Right (Editable) -->
+          <div class="cycle-node" style="top: 83%; left: 60%;">
+            <input id="ct4-1" type="text" placeholder="Your idea..." class="w-full bg-white border-2 border-teal-300 rounded-xl px-3 py-2 text-xs sm:text-sm text-center shadow-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
+          </div>
+
+          <!-- Bottom-Left (Editable) -->
+          <div class="cycle-node" style="top: 72%; left: 22%;">
+            <input id="ct4-2" type="text" placeholder="Your idea..." class="w-full bg-white border-2 border-teal-300 rounded-xl px-3 py-2 text-xs sm:text-sm text-center shadow-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
+          </div>
+
+          <!-- Top-Left (Editable) -->
+          <div class="cycle-node" style="top: 32%; left: 18%;">
+            <input id="ct4-3" type="text" placeholder="Your idea..." class="w-full bg-white border-2 border-teal-300 rounded-xl px-3 py-2 text-xs sm:text-sm text-center shadow-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
+          </div>
+        </div>
+
+        <div id="ct4-sample" class="hidden mt-5 bg-teal-50 border border-teal-200 rounded-xl p-4 text-sm text-teal-900">
+          <p class="font-bold mb-1">Sample Ideas for the Empty Nodes:</p>
+          <p>melting glaciers &amp; rising sea levels → extreme weather / flooding → more energy use &amp; burning of fossil fuels</p>
+        </div>
+
+        <div class="mt-5 flex flex-wrap gap-3">
+          <button onclick="toggleElement('ct4-sample')" class="px-5 py-2.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 font-semibold text-sm transition-colors">
+            Show Sample Ideas
+          </button>
+          <button onclick="resetCT4()" class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition-colors">
+            Reset
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 4: GRAMMAR FOR WRITING                                -->
+    <!-- ========================================================= -->
+    <section id="tab-grammar" class="tab-panel space-y-6">
+      <!-- Grammar Reference Card -->
+      <div class="bg-white rounded-2xl shadow-sm border border-emerald-200 overflow-hidden">
+        <div class="bg-emerald-700 text-white px-5 py-3 flex items-center justify-between">
+          <span class="font-bold text-sm uppercase tracking-wider">Grammar Reference Card</span>
+          <span class="text-xs bg-emerald-600 px-2 py-0.5 rounded font-semibold">Study Guide</span>
+        </div>
+        <div class="p-5 grid grid-cols-1 md:grid-cols-2 gap-5 text-sm">
+          <!-- Signals -->
+          <div class="space-y-3">
+            <h3 class="font-bold text-emerald-900 text-base">1. Signals of Cause and Effect</h3>
+            <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3">
+              <div class="font-semibold text-emerald-900 mb-1">Cause → Verbs → Effect</div>
+              <p class="text-slate-700">Deforestation <span class="font-bold text-emerald-700">leads to / causes / results in</span> habitat destruction.</p>
+            </div>
+            <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3">
+              <div class="font-semibold text-emerald-900 mb-1">Effect → Phrases → Cause</div>
+              <p class="text-slate-700">Habitat destruction is <span class="font-bold text-emerald-700">caused by / due to / the result of</span> deforestation.</p>
+            </div>
+          </div>
+
+          <!-- Because & Because of -->
+          <div class="space-y-3">
+            <h3 class="font-bold text-sky-900 text-base">2. Because and Because of</h3>
+            <div class="bg-sky-50/70 border border-sky-200 rounded-xl p-3">
+              <div class="font-semibold text-sky-900 mb-1">Because + subject + verb (+ object)</div>
+              <p class="text-slate-700">The environment is changing <span class="font-bold text-sky-700">because</span> humans are burning fossil fuels.</p>
+            </div>
+            <div class="bg-sky-50/70 border border-sky-200 rounded-xl p-3">
+              <div class="font-semibold text-sky-900 mb-1">Because of + noun / pronoun / noun phrase</div>
+              <p class="text-slate-700">The climate is changing <span class="font-bold text-sky-700">because of</span> human activity.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Grammar Exercise 1 -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-7">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-4 mb-5">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900">Exercise 1: Complete the Table</h2>
+            <p class="text-sm text-slate-600 mt-1">
+              Add linking cause-and-effect verbs (<em>leads to, causes, results in</em>) or phrases (<em>caused by, due to, the result of</em>).
+            </p>
+          </div>
+          <div class="text-sm font-semibold bg-emerald-50 text-emerald-800 px-3 py-1.5 rounded-lg border border-emerald-200 self-start">
+            Score: <span id="score-g1">0</span> / 4
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm sm:text-base leading-relaxed">
+          <div class="border-2 border-purple-200 bg-purple-50/30 rounded-xl p-5">
+            Global warming (1)
+            <input id="g1-1" type="text" placeholder="verb" class="w-32 inline-block border border-slate-300 rounded-lg px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500">
+            higher temperatures and (2)
+            <input id="g1-2" type="text" placeholder="verb" class="w-32 inline-block border border-slate-300 rounded-lg px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500">
+            melting glaciers.
+          </div>
+
+          <div class="border-2 border-purple-200 bg-purple-50/30 rounded-xl p-5">
+            Melting glaciers are (3)
+            <input id="g1-3" type="text" placeholder="phrase" class="w-32 inline-block border border-slate-300 rounded-lg px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500">
+            higher temperatures, which are (4)
+            <input id="g1-4" type="text" placeholder="phrase" class="w-32 inline-block border border-slate-300 rounded-lg px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500">
+            global warming.
+          </div>
+        </div>
+
+        <div class="mt-6 pt-5 border-t border-slate-100 flex flex-wrap gap-3">
+          <button onclick="checkG1()" class="px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-semibold text-sm shadow-sm transition-colors">
+            Check Answers
+          </button>
+          <button onclick="showG1()" class="px-5 py-2.5 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 font-semibold text-sm transition-colors">
+            Show Answers
+          </button>
+          <button onclick="resetG1()" class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition-colors">
+            Reset
+          </button>
+        </div>
+      </div>
+
+      <!-- Grammar Exercise 2 -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-7">
+        <div class="border-b border-slate-100 pb-4 mb-5">
+          <h2 class="text-xl font-bold text-slate-900">Exercise 2: Write Cause-and-Effect Sentences</h2>
+          <p class="text-sm text-slate-600 mt-1">
+            Write a sentence about each word or phrase below using expressions of cause and effect.
+          </p>
+        </div>
+
+        <div class="space-y-4">
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-1">1. animal habitats</label>
+            <input id="g2-1" type="text" placeholder="Write your sentence..." class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
+          </div>
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-1">2. soil erosion</label>
+            <input id="g2-2" type="text" placeholder="Write your sentence..." class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
+          </div>
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-1">3. higher levels of CO₂</label>
+            <input id="g2-3" type="text" placeholder="Write your sentence..." class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
+          </div>
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-1">4. higher global temperatures</label>
+            <input id="g2-4" type="text" placeholder="Write your sentence..." class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
+          </div>
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-1">5. extreme weather, such as strong storms and heatwaves</label>
+            <input id="g2-5" type="text" placeholder="Write your sentence..." class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
+          </div>
+        </div>
+
+        <div id="g2-sample" class="hidden mt-5 bg-emerald-50 border border-emerald-200 rounded-xl p-4 text-sm text-emerald-900 space-y-1.5">
+          <p class="font-bold">Sample Sentences:</p>
+          <p>1. Deforestation causes the destruction of <strong>animal habitats</strong>.</p>
+          <p>2. <strong>Soil erosion</strong> is often the result of continuous logging.</p>
+          <p>3. Burning fossil fuels leads to <strong>higher levels of CO₂</strong>.</p>
+          <p>4. <strong>Higher global temperatures</strong> are caused by greenhouse gases.</p>
+          <p>5. Climate change results in <strong>extreme weather, such as strong storms and heatwaves</strong>.</p>
+        </div>
+
+        <div class="mt-5 flex flex-wrap gap-3">
+          <button onclick="toggleElement('g2-sample')" class="px-5 py-2.5 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 font-semibold text-sm transition-colors">
+            Show Sample Sentences
+          </button>
+          <button onclick="resetG2()" class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition-colors">
+            Reset
+          </button>
+        </div>
+      </div>
+
+      <!-- Grammar Exercise 3: because vs because of -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-7">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-4 mb-5">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900">Exercise 3: <em>because</em> or <em>because of</em></h2>
+            <p class="text-sm text-slate-600 mt-1">
+              Complete the sentences using <strong>because</strong> or <strong>because of</strong>.
+            </p>
+          </div>
+          <div class="text-sm font-semibold bg-sky-50 text-sky-800 px-3 py-1.5 rounded-lg border border-sky-200 self-start">
+            Score: <span id="score-g3">0</span> / 2
+          </div>
+        </div>
+
+        <div class="space-y-4 text-sm sm:text-base">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-bold text-slate-400">1.</span>
+            <span>Sea levels may rise</span>
+            <select id="g3-1" class="border border-slate-300 rounded-lg px-3 py-1.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sky-500">
+              <option value="">Choose...</option>
+              <option value="because">because</option>
+              <option value="because of">because of</option>
+            </select>
+            <span>melting glaciers.</span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-bold text-slate-400">2.</span>
+            <span>In a warmer world, there are more fires</span>
+            <select id="g3-2" class="border border-slate-300 rounded-lg px-3 py-1.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sky-500">
+              <option value="">Choose...</option>
+              <option value="because">because</option>
+              <option value="because of">because of</option>
+            </select>
+            <span>there is less rain.</span>
+          </div>
+        </div>
+
+        <div class="mt-6 pt-5 border-t border-slate-100 flex flex-wrap gap-3">
+          <button onclick="checkG3()" class="px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-semibold text-sm shadow-sm transition-colors">
+            Check Answers
+          </button>
+          <button onclick="showG3()" class="px-5 py-2.5 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 font-semibold text-sm transition-colors">
+            Show Answers
+          </button>
+          <button onclick="resetG3()" class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition-colors">
+            Reset
+          </button>
+        </div>
+      </div>
+
+      <!-- Grammar Exercise 4: Complete with your own ideas -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-7">
+        <div class="border-b border-slate-100 pb-4 mb-5">
+          <h2 class="text-xl font-bold text-slate-900">Exercise 4: Complete the Sentences</h2>
+          <p class="text-sm text-slate-600 mt-1">
+            Complete the sentences using your own ideas, <em>because</em>, <em>because of</em>, and signals of cause and effect.
+          </p>
+        </div>
+
+        <div class="space-y-4 text-sm sm:text-base">
+          <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+            <span class="font-medium text-slate-800 shrink-0">1. Sea levels may rise</span>
+            <input id="g4-1" type="text" placeholder="complete the sentence..." class="flex-1 border border-slate-300 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
+          </div>
+          <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+            <span class="font-medium text-slate-800 shrink-0">2. Loss of animal habitat and biodiversity is</span>
+            <input id="g4-2" type="text" placeholder="complete the sentence..." class="flex-1 border border-slate-300 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
+          </div>
+        </div>
+
+        <div id="g4-sample" class="hidden mt-5 bg-sky-50 border border-sky-200 rounded-xl p-4 text-sm text-sky-900 space-y-1.5">
+          <p class="font-bold">Sample Answers:</p>
+          <p>1. Sea levels may rise <strong>because of global warming / because glaciers are melting</strong>.</p>
+          <p>2. Loss of animal habitat and biodiversity is <strong>caused by deforestation / the result of human activity</strong>.</p>
+        </div>
+
+        <div class="mt-5 flex flex-wrap gap-3">
+          <button onclick="toggleElement('g4-sample')" class="px-5 py-2.5 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 font-semibold text-sm transition-colors">
+            Show Sample Answers
+          </button>
+          <button onclick="resetG4()" class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition-colors">
+            Reset
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="px-4 py-3 rounded-xl shadow-lg text-sm font-semibold text-white bg-slate-900 flex items-center gap-2">
+    <span id="toast-icon">ℹ️</span>
+    <span id="toast-text">Notification</span>
+  </div>
+
+  <script>
+    // =========================================================================
+    // STATE & GLOBAL SCORE TRACKER
+    // =========================================================================
+    const scores = {
+      ex1: 0, // max 8
+      ex2: 0, // max 7
+      ex3: 0, // max 7
+      ct2: 0, // max 5
+      g1: 0,  // max 4
+      g3: 0   // max 2
+    };
+    const TOTAL_ITEMS = 33;
+
+    function updateGlobalProgress() {
+      const totalCorrect = Object.values(scores).reduce((sum, val) => sum + val, 0);
+      const pct = Math.round((totalCorrect / TOTAL_ITEMS) * 100);
+      document.getElementById('global-score').textContent = totalCorrect;
+      document.getElementById('global-total').textContent = TOTAL_ITEMS;
+      document.getElementById('global-percent').textContent = `(${pct}%)`;
+      document.getElementById('global-progress-bar').style.width = `${pct}%`;
+    }
+
+    function showToast(msg, type = 'info') {
+      const toast = document.getElementById('toast');
+      const icon = document.getElementById('toast-icon');
+      const text = document.getElementById('toast-text');
+      text.textContent = msg;
+      toast.className = 'px-4 py-3 rounded-xl shadow-lg text-sm font-semibold text-white flex items-center gap-2 show';
+      if (type === 'success') {
+        toast.classList.add('bg-emerald-600');
+        icon.textContent = '✅';
+      } else if (type === 'error') {
+        toast.classList.add('bg-rose-600');
+        icon.textContent = '❌';
+      } else {
+        toast.classList.add('bg-slate-800');
+        icon.textContent = '💡';
+      }
+      clearTimeout(window.toastTimer);
+      window.toastTimer = setTimeout(() => {
+        toast.classList.remove('show');
+      }, 2500);
+    }
+
+    function toggleElement(id) {
+      document.getElementById(id).classList.toggle('hidden');
+    }
+
+    // =========================================================================
+    // TAB NAVIGATION
+    // =========================================================================
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab;
+        document.querySelectorAll('.tab-btn').forEach(b => {
+          b.className = 'tab-btn shrink-0 px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-slate-100 text-slate-600 hover:bg-slate-200';
+        });
+        btn.className = 'tab-btn active-tab shrink-0 px-4 py-2 rounded-lg text-sm font-semibold transition-all bg-teal-700 text-white shadow-sm';
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        document.getElementById(target).classList.add('active');
+      });
+    });
+
+    // =========================================================================
+    // TAB 1: EXERCISE 1 — ACADEMIC VOCABULARY
+    // =========================================================================
+    const ex1Data = [
+      { before: 'The most serious ', target: 'problem', after: ' which threatens the environment is climate change.', answer: 'issue' },
+      { before: 'Experts ', target: 'think', after: ' that there will not be enough fresh water in the future.', answer: 'predict' },
+      { before: 'Pollution and climate change are the ', target: 'results', after: ' of human activity.', answer: 'consequences' },
+      { before: 'Fortunately, we are seeing a ', target: 'pattern', after: ' where people recycle more and use less packaging.', answer: 'trend' },
+      { before: '', target: 'Continuous', after: ' logging has left dry soil and bare land.', answer: 'constant' },
+      { before: 'The ', target: 'yearly', after: ' rate of species loss in the rainforest is nearly 50,000 – that’s 135 plant, animal and insect species each day!', answer: 'annual' },
+      { before: 'The biggest ', target: 'test', after: ' we face is to protect the planet.', answer: 'challenge' },
+      { before: 'Human activity ', target: 'is one cause of', after: ' climate change.', answer: 'contributes to' }
+    ];
+    const ex1Options = ['annual', 'challenge', 'consequences', 'constant', 'contributes to', 'issue', 'predict', 'trend'];
+
+    function renderEx1() {
+      const container = document.getElementById('ex1-container');
+      container.innerHTML = ex1Data.map((item, idx) => `
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-50/80 border border-slate-200">
+          <p class="text-sm sm:text-base text-slate-800 leading-relaxed">
+            <span class="font-bold text-slate-400 mr-1.5">${idx + 1}.</span>
+            ${item.before}<span class="target-word">${item.target}</span>${item.after}
+          </p>
+          <select id="ex1-select-${idx}" class="shrink-0 w-full md:w-44 border border-slate-300 bg-white rounded-lg px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-500">
+            <option value="">Replace with...</option>
+            ${ex1Options.map(opt => `<option value="${opt}">${opt}</option>`).join('')}
+          </select>
+        </div>
+      `).join('');
+    }
+
+    function checkEx1() {
+      let correct = 0;
+      ex1Data.forEach((item, idx) => {
+        const sel = document.getElementById(`ex1-select-${idx}`);
+        sel.classList.remove('input-correct', 'input-incorrect');
+        if (sel.value === item.answer) {
+          sel.classList.add('input-correct');
+          correct++;
+        } else if (sel.value !== '') {
+          sel.classList.add('input-incorrect');
+        }
+      });
+      scores.ex1 = correct;
+      document.getElementById('score-ex1').textContent = correct;
+      updateGlobalProgress();
+      showToast(`Exercise 1: ${correct} / 8 correct`, correct === 8 ? 'success' : 'info');
+    }
+
+    function showEx1() {
+      ex1Data.forEach((item, idx) => {
+        const sel = document.getElementById(`ex1-select-${idx}`);
+        sel.value = item.answer;
+        sel.classList.remove('input-incorrect');
+        sel.classList.add('input-correct');
+      });
+      scores.ex1 = 8;
+      document.getElementById('score-ex1').textContent = 8;
+      updateGlobalProgress();
+    }
+
+    function resetEx1() {
+      ex1Data.forEach((_, idx) => {
+        const sel = document.getElementById(`ex1-select-${idx}`);
+        sel.value = '';
+        sel.classList.remove('input-correct', 'input-incorrect');
+      });
+      scores.ex1 = 0;
+      document.getElementById('score-ex1').textContent = 0;
+      updateGlobalProgress();
+    }
+
+    // =========================================================================
+    // TAB 2: EXERCISE 2 — COLLOCATION MATCHING
+    // =========================================================================
+    const boxAWords = ['carbon', 'greenhouse', 'natural', 'power', 'renewable', 'sea', 'tropical'];
+    const boxBWords = ['dioxide', 'energy', 'gases', 'level', 'plant', 'rainforests', 'resource'];
+    const validPairs = {
+      'carbon': 'dioxide',
+      'greenhouse': 'gases',
+      'natural': 'resource',
+      'power': 'plant',
+      'renewable': 'energy',
+      'sea': 'level',
+      'tropical': 'rainforests'
+    };
+
+    let selectedA = null;
+    let selectedB = null;
+    let matchedPairs = [];
+
+    function renderEx2() {
+      const boxA = document.getElementById('box-a');
+      const boxB = document.getElementById('box-b');
+
+      boxA.innerHTML = boxAWords.map(w => {
+        const isMatched = matchedPairs.some(p => p.a === w);
+        const isSelected = selectedA === w;
+        return `<button onclick="selectA('${w}')" ${isMatched ? 'disabled' : ''} class="match-chip px-3.5 py-2 rounded-lg border text-sm font-semibold bg-white border-sky-300 text-sky-900 hover:bg-sky-100 ${isSelected ? 'selected' : ''} ${isMatched ? 'matched' : ''}">${w}</button>`;
+      }).join('');
+
+      boxB.innerHTML = boxBWords.map(w => {
+        const isMatched = matchedPairs.some(p => p.b === w);
+        const isSelected = selectedB === w;
+        return `<button onclick="selectB('${w}')" ${isMatched ? 'disabled' : ''} class="match-chip px-3.5 py-2 rounded-lg border text-sm font-semibold bg-white border-purple-300 text-purple-900 hover:bg-purple-100 ${isSelected ? 'selected' : ''} ${isMatched ? 'matched' : ''}">${w}</button>`;
+      }).join('');
+
+      const list = document.getElementById('ex2-found-list');
+      if (matchedPairs.length === 0) {
+        list.innerHTML = '<span class="italic text-slate-400">No collocations matched yet. Select a pair above!</span>';
+      } else {
+        list.innerHTML = matchedPairs.map(p =>
+          `<span class="px-3 py-1 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-full font-semibold text-xs sm:text-sm">✓ ${p.a} ${p.b}</span>`
+        ).join('');
+      }
+      scores.ex2 = matchedPairs.length;
+      document.getElementById('score-ex2').textContent = matchedPairs.length;
+      updateGlobalProgress();
+    }
+
+    function selectA(w) {
+      selectedA = selectedA === w ? null : w;
+      checkPair();
+      renderEx2();
+    }
+
+    function selectB(w) {
+      selectedB = selectedB === w ? null : w;
+      checkPair();
+      renderEx2();
+    }
+
+    function checkPair() {
+      const fb = document.getElementById('ex2-feedback');
+      if (!selectedA || !selectedB) return;
+
+      if (validPairs[selectedA] === selectedB) {
+        matchedPairs.push({ a: selectedA, b: selectedB });
+        fb.innerHTML = `<span class="text-emerald-700 font-semibold">✅ Great match: "${selectedA} ${selectedB}"</span>`;
+        showToast(`Matched: ${selectedA} ${selectedB}`, 'success');
+      } else {
+        fb.innerHTML = `<span class="text-rose-600 font-semibold">❌ "${selectedA} ${selectedB}" is not the target pair. Try again!</span>`;
+      }
+      selectedA = null;
+      selectedB = null;
+    }
+
+    function showEx2() {
+      matchedPairs = Object.entries(validPairs).map(([a, b]) => ({ a, b }));
+      selectedA = null;
+      selectedB = null;
+      document.getElementById('ex2-feedback').innerHTML = `<span class="text-emerald-700 font-semibold">All 7 collocations shown!</span>`;
+      renderEx2();
+    }
+
+    function resetEx2() {
+      matchedPairs = [];
+      selectedA = null;
+      selectedB = null;
+      document.getElementById('ex2-feedback').innerHTML = '';
+      renderEx2();
+    }
+
+    // =========================================================================
+    // TAB 2: EXERCISE 3 — FILL IN THE BLANKS
+    // =========================================================================
+    const ex3Data = [
+      { before: 'In my town, about 70% of the electricity comes from a ', after: ' which uses coal for energy.', answer: 'power plant' },
+      { before: 'Carbon dioxide and methane are examples of ', after: '.', answer: 'greenhouse gases' },
+      { before: 'Scientists predict that an increase in the ', after: ' will cause flooding in cities near the ocean.', answer: 'sea level' },
+      { before: 'Trees absorb ', after: ' and give off oxygen.', answer: 'carbon dioxide' },
+      { before: 'Many countries are replacing fossil fuels with ', after: ' sources, like wind and solar.', answer: 'renewable energy' },
+      { before: 'Fresh water is the most precious ', after: ' on Earth.', answer: 'natural resource' },
+      { before: 'Thousands of unique plants, animals, birds and insects live in the ', after: ' of South America and Southeast Asia.', answer: 'tropical rainforests' }
+    ];
+    const ex3Options = ['carbon dioxide', 'greenhouse gases', 'natural resource', 'power plant', 'renewable energy', 'sea level', 'tropical rainforests'];
+
+    function renderEx3() {
+      const container = document.getElementById('ex3-container');
+      container.innerHTML = ex3Data.map((item, idx) => `
+        <div class="p-3.5 rounded-xl bg-slate-50/80 border border-slate-200 text-sm sm:text-base leading-relaxed">
+          <span class="font-bold text-slate-400 mr-1">${idx + 1}.</span>
+          ${item.before}
+          <select id="ex3-select-${idx}" class="inline-block mx-1 my-1 border border-slate-300 bg-white rounded-lg px-2.5 py-1 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-500">
+            <option value="">Choose collocation...</option>
+            ${ex3Options.map(opt => `<option value="${opt}">${opt}</option>`).join('')}
+          </select>
+          ${item.after}
+        </div>
+      `).join('');
+    }
+
+    function checkEx3() {
+      let correct = 0;
+      ex3Data.forEach((item, idx) => {
+        const sel = document.getElementById(`ex3-select-${idx}`);
+        sel.classList.remove('input-correct', 'input-incorrect');
+        if (sel.value === item.answer) {
+          sel.classList.add('input-correct');
+          correct++;
+        } else if (sel.value !== '') {
+          sel.classList.add('input-incorrect');
+        }
+      });
+      scores.ex3 = correct;
+      document.getElementById('score-ex3').textContent = correct;
+      updateGlobalProgress();
+      showToast(`Exercise 3: ${correct} / 7 correct`, correct === 7 ? 'success' : 'info');
+    }
+
+    function showEx3() {
+      ex3Data.forEach((item, idx) => {
+        const sel = document.getElementById(`ex3-select-${idx}`);
+        sel.value = item.answer;
+        sel.classList.remove('input-incorrect');
+        sel.classList.add('input-correct');
+      });
+      scores.ex3 = 7;
+      document.getElementById('score-ex3').textContent = 7;
+      updateGlobalProgress();
+    }
+
+    function resetEx3() {
+      ex3Data.forEach((_, idx) => {
+        const sel = document.getElementById(`ex3-select-${idx}`);
+        sel.value = '';
+        sel.classList.remove('input-correct', 'input-incorrect');
+      });
+      scores.ex3 = 0;
+      document.getElementById('score-ex3').textContent = 0;
+      updateGlobalProgress();
+    }
+
+    // =========================================================================
+    // TAB 3: CRITICAL THINKING
+    // =========================================================================
+    function toggleSkillsBox() {
+      const content = document.getElementById('skills-content');
+      const chev = document.getElementById('skills-chevron');
+      content.classList.toggle('hidden');
+      chev.style.transform = content.classList.contains('hidden') ? 'rotate(-90deg)' : 'rotate(0deg)';
+    }
+
+    function resetCT1() {
+      ['ct1-c2', 'ct1-c3', 'ct1-e1', 'ct1-e2', 'ct1-e3'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
+    }
+
+    const ct2Answers = {
+      'ct2-n1': '4', // global warming
+      'ct2-n2': '1', // less rain
+      'ct2-n3': '5', // forests dry out
+      'ct2-n4': '3', // fires
+      'ct2-n5': '2'  // more CO2 emissions
+    };
+
+    function checkCT2() {
+      let correct = 0;
+      Object.entries(ct2Answers).forEach(([id, ans]) => {
+        const el = document.getElementById(id);
+        el.classList.remove('input-correct', 'input-incorrect');
+        if (el.value === ans) {
+          el.classList.add('input-correct');
+          correct++;
+        } else if (el.value !== '') {
+          el.classList.add('input-incorrect');
+        }
+      });
+      scores.ct2 = correct;
+      document.getElementById('score-ct2').textContent = correct;
+      updateGlobalProgress();
+      showToast(`Chain Diagram: ${correct} / 5 correct`, correct === 5 ? 'success' : 'info');
+    }
+
+    function showCT2() {
+      Object.entries(ct2Answers).forEach(([id, ans]) => {
+        const el = document.getElementById(id);
+        el.value = ans;
+        el.classList.remove('input-incorrect');
+        el.classList.add('input-correct');
+      });
+      scores.ct2 = 5;
+      document.getElementById('score-ct2').textContent = 5;
+      updateGlobalProgress();
+    }
+
+    function resetCT2() {
+      Object.keys(ct2Answers).forEach(id => {
+        const el = document.getElementById(id);
+        el.value = '';
+        el.classList.remove('input-correct', 'input-incorrect');
+      });
+      scores.ct2 = 0;
+      document.getElementById('score-ct2').textContent = 0;
+      updateGlobalProgress();
+    }
+
+    function resetCT4() {
+      ['ct4-1', 'ct4-2', 'ct4-3'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
+    }
+
+    // =========================================================================
+    // TAB 4: GRAMMAR FOR WRITING
+    // =========================================================================
+    const validCauseVerbs = ['leads to', 'causes', 'results in'];
+    const validEffectPhrases = ['caused by', 'due to', 'the result of'];
+
+    function checkG1() {
+      let correct = 0;
+      const inputs = [
+        { id: 'g1-1', valid: validCauseVerbs },
+        { id: 'g1-2', valid: validCauseVerbs },
+        { id: 'g1-3', valid: validEffectPhrases },
+        { id: 'g1-4', valid: validEffectPhrases }
+      ];
+      inputs.forEach(item => {
+        const el = document.getElementById(item.id);
+        const val = el.value.trim().toLowerCase();
+        el.classList.remove('input-correct', 'input-incorrect');
+        if (item.valid.includes(val)) {
+          el.classList.add('input-correct');
+          correct++;
+        } else if (val !== '') {
+          el.classList.add('input-incorrect');
+        }
+      });
+      scores.g1 = correct;
+      document.getElementById('score-g1').textContent = correct;
+      updateGlobalProgress();
+      showToast(`Grammar Ex 1: ${correct} / 4 correct`, correct === 4 ? 'success' : 'info');
+    }
+
+    function showG1() {
+      document.getElementById('g1-1').value = 'causes';
+      document.getElementById('g1-2').value = 'leads to';
+      document.getElementById('g1-3').value = 'caused by';
+      document.getElementById('g1-4').value = 'the result of';
+      ['g1-1', 'g1-2', 'g1-3', 'g1-4'].forEach(id => {
+        const el = document.getElementById(id);
+        el.classList.remove('input-incorrect');
+        el.classList.add('input-correct');
+      });
+      scores.g1 = 4;
+      document.getElementById('score-g1').textContent = 4;
+      updateGlobalProgress();
+    }
+
+    function resetG1() {
+      ['g1-1', 'g1-2', 'g1-3', 'g1-4'].forEach(id => {
+        const el = document.getElementById(id);
+        el.value = '';
+        el.classList.remove('input-correct', 'input-incorrect');
+      });
+      scores.g1 = 0;
+      document.getElementById('score-g1').textContent = 0;
+      updateGlobalProgress();
+    }
+
+    function resetG2() {
+      ['g2-1', 'g2-2', 'g2-3', 'g2-4', 'g2-5'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
+    }
+
+    function checkG3() {
+      let correct = 0;
+      const a1 = document.getElementById('g3-1');
+      const a2 = document.getElementById('g3-2');
+      [a1, a2].forEach(el => el.classList.remove('input-correct', 'input-incorrect'));
+
+      if (a1.value === 'because of') {
+        a1.classList.add('input-correct');
+        correct++;
+      } else if (a1.value !== '') {
+        a1.classList.add('input-incorrect');
+      }
+
+      if (a2.value === 'because') {
+        a2.classList.add('input-correct');
+        correct++;
+      } else if (a2.value !== '') {
+        a2.classList.add('input-incorrect');
+      }
+
+      scores.g3 = correct;
+      document.getElementById('score-g3').textContent = correct;
+      updateGlobalProgress();
+      showToast(`Grammar Ex 3: ${correct} / 2 correct`, correct === 2 ? 'success' : 'info');
+    }
+
+    function showG3() {
+      const a1 = document.getElementById('g3-1');
+      const a2 = document.getElementById('g3-2');
+      a1.value = 'because of';
+      a2.value = 'because';
+      a1.classList.remove('input-incorrect');
+      a2.classList.remove('input-incorrect');
+      a1.classList.add('input-correct');
+      a2.classList.add('input-correct');
+      scores.g3 = 2;
+      document.getElementById('score-g3').textContent = 2;
+      updateGlobalProgress();
+    }
+
+    function resetG3() {
+      ['g3-1', 'g3-2'].forEach(id => {
+        const el = document.getElementById(id);
+        el.value = '';
+        el.classList.remove('input-correct', 'input-incorrect');
+      });
+      scores.g3 = 0;
+      document.getElementById('score-g3').textContent = 0;
+      updateGlobalProgress();
+    }
+
+    function resetG4() {
+      ['g4-1', 'g4-2'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
+    }
+
+    // Initialize all dynamic sections on load
+    renderEx1();
+    renderEx2();
+    renderEx3();
+    updateGlobalProgress();
+  </script>
+</body>
+</html>
